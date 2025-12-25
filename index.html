@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Noel Heart Text</title>
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #05051a;
+}
+canvas {
+    display: block;
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+/* ===== CANVAS ===== */
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+/* ===== SAO NỀN ===== */
+const stars = [];
+for (let i = 0; i < 180; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.5 + 0.5,
+        a: Math.random()
+    });
+}
+
+function drawStars() {
+    ctx.fillStyle = "white";
+    stars.forEach(s => {
+        ctx.globalAlpha = s.a;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+}
+
+/* ===== SAO BĂNG ===== */
+const shootingStars = [];
+
+function createShootingStar() {
+    shootingStars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height * 0.4,
+        len: Math.random() * 300 + 150,
+        sp: Math.random() * 10 + 8,
+        a: Math.PI / 4,
+        o: 1
+    });
+}
+
+function drawShootingStars() {
+    for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const s = shootingStars[i];
+        ctx.strokeStyle = `rgba(255,255,255,${s.o})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(
+            s.x - Math.cos(s.a) * s.len,
+            s.y - Math.sin(s.a) * s.len
+        );
+        ctx.stroke();
+
+        s.x += Math.cos(s.a) * s.sp;
+        s.y += Math.sin(s.a) * s.sp;
+        s.o -= 0.015;
+
+        if (s.o <= 0) shootingStars.splice(i, 1);
+    }
+}
+
+/* ===== THÚ CƯNG ===== */
+const pet = {
+    w: 140,
+    h: 160,
+    x: 80,
+    y: () => canvas.height - 190
+};
+
+const petImg = new Image();
+petImg.src = "pet.png";
+
+function drawPet() {
+    if (petImg.complete) {
+        ctx.drawImage(petImg, pet.x, pet.y(), pet.w, pet.h);
+    }
+}
+
+/* ===== BONG BÓNG ===== */
+function drawBubble() {
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.strokeStyle = "#ff7aa2";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.roundRect(pet.x + 110, pet.y() + 20, 180, 40, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ff4d6d";
+    ctx.font = "bold 16px Arial";
+    ctx.fillText("Đan Đây Nè 😘", pet.x + 130, pet.y() + 46);
+}
+
+/* ===== LẤY ĐIỂM CHỮ (CHỮ E ĐÃ SỬA) ===== */
+function getTextPoints() {
+    const tcv = document.createElement("canvas");
+    const tctx = tcv.getContext("2d");
+
+    tcv.width = canvas.width;
+    tcv.height = canvas.height;
+
+    tctx.font = "600 64px Arial";
+    tctx.textAlign = "center";
+    tctx.fillStyle = "white";
+
+    const cx = canvas.width / 2;
+    const y1 = canvas.height / 2 - 40;
+    const y2 = canvas.height / 2 + 40;
+
+    tctx.fillText("Chúc Quỳnh Châu", cx, y1);
+    tctx.fillText("Noel Vui Vẻ", cx, y2);
+
+    /* KHOÉT RUỘT CHỮ e → DỄ ĐỌC */
+    tctx.globalCompositeOperation = "destination-out";
+
+    // e trong "Chúc"
+    tctx.beginPath();
+    tctx.arc(cx + 115, y1 - 18, 10, 0, Math.PI * 2);
+    tctx.fill();
+
+    // e trong "Noel"
+    tctx.beginPath();
+    tctx.arc(cx - 35, y2 - 18, 10, 0, Math.PI * 2);
+    tctx.fill();
+
+    tctx.globalCompositeOperation = "source-over";
+
+    const data = tctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const points = [];
+    const step = 6;
+
+    for (let y = 0; y < canvas.height; y += step) {
+        for (let x = 0; x < canvas.width; x += step) {
+            if (data[(y * canvas.width + x) * 4 + 3] > 150) {
+                points.push({ x, y });
+            }
+        }
+    }
+    return points;
+}
+
+const textPoints = getTextPoints();
+
+/* ===== TIM ===== */
+const hearts = [];
+let heartIndex = 0;
+
+function createHeart() {
+    if (heartIndex >= textPoints.length) return;
+    const p = textPoints[heartIndex++];
+
+    hearts.push({
+        x: pet.x + pet.w / 2,
+        y: pet.y() + pet.h / 2,
+        tx: p.x,
+        ty: p.y,
+        sp: Math.random() * 0.04 + 0.03
+    });
+}
+
+function drawHeart(h) {
+    ctx.font = "12px serif";
+    ctx.shadowColor = "rgba(255,120,150,0.8)";
+    ctx.shadowBlur = 4;
+    ctx.fillText("❤️", h.x, h.y);
+    ctx.shadowBlur = 0;
+}
+
+/* ===== ANIMATE ===== */
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawStars();
+    drawShootingStars();
+    drawPet();
+    drawBubble();
+
+    hearts.forEach(h => {
+        h.x += (h.tx - h.x) * h.sp;
+        h.y += (h.ty - h.y) * h.sp;
+        drawHeart(h);
+    });
+
+    requestAnimationFrame(animate);
+}
+
+/* ===== START ===== */
+setInterval(createHeart, 25);
+setInterval(createShootingStar, 900);
+animate();
+</script>
+
+</body>
+</html>
